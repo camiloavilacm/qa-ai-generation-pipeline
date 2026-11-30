@@ -13,6 +13,7 @@ CONTRACT = json.loads((ROOT / "contracts/api-expectations.json").read_text())
 UI = CONTRACT["ui"]
 ENVELOPES = json.loads((ROOT / "contracts/envelopes.json").read_text())
 CHECKS = CONTRACT["checks"]
+DUPLICATE = json.loads((ROOT / "contracts/duplicate-registration.json").read_text())
 
 WRONG_IDENTITY = "BUG_WRONG_REGISTRATION_IDENTITY"
 REJECT_VALID = "BUG_REJECT_VALID_LOGIN"
@@ -20,6 +21,9 @@ ACCEPT_INVALID = "BUG_ACCEPT_ANY_PASSWORD"
 FAILED_SESSION = "BUG_SESSION_ON_FAILED_LOGIN"
 OPEN_SETTINGS = "BUG_PROTECTED_ROUTE_OPEN"
 FAULTS = (WRONG_IDENTITY, REJECT_VALID, ACCEPT_INVALID, FAILED_SESSION, OPEN_SETTINGS)
+DUPLICATE_STATUS = "BUG_DUPLICATE_STATUS"
+DUPLICATE_ERROR = "BUG_DUPLICATE_ERROR"
+DUPLICATE_FAULTS = (DUPLICATE_STATUS, DUPLICATE_ERROR)
 
 
 @dataclass(frozen=True)
@@ -175,7 +179,10 @@ class Handler(BaseHTTPRequestHandler):
     def register(self, user):
         identity = Identity(**user)
         if identity.email in self.state.users:
-            self.json(422, {"errors": {"email": ["has already been taken"]}})
+            rejection = DUPLICATE["register_rejection"]
+            status = 409 if self.state.hit(DUPLICATE_STATUS) else rejection["status"]
+            body = {"errors": {"user": ["is invalid"]}} if self.state.hit(DUPLICATE_ERROR) else rejection["body"]
+            self.json(status, body)
             return
         self.state.users[identity.email] = identity
         if self.state.hit(WRONG_IDENTITY):
@@ -200,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def run(port=8000, *, fault=None, emit=None):
-    if fault is not None and (fault not in FAULTS or emit is None):
+    if fault is not None and (fault not in (*FAULTS, *DUPLICATE_FAULTS) or emit is None):
         raise ValueError("Fault injection requires a trusted runner event stream")
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         server.state = AppState(fault, emit)

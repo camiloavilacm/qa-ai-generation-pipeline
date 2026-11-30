@@ -1,4 +1,4 @@
-"""Trusted SEED-1 browser fixture interface for generated tests."""
+"""Trusted browser fixture interface for generated tests."""
 
 from dataclasses import replace
 from pathlib import Path
@@ -8,7 +8,8 @@ import pytest
 from playwright.sync_api import sync_playwright
 
 from app.server import BASELINE, INVALID_PASSWORD, Identity
-from tools.behavior import CONTRACT, Observation, storage_presence
+from tools.behavior import CONTRACT, DuplicateObservation, Observation, storage_presence
+from tools.demos import SEED2
 from tools.playwright_trace import export_failure_trace
 
 
@@ -41,6 +42,11 @@ def invalid_password():
 def registration_user():
     suffix = uuid4().hex
     return Identity(f"qa-{suffix}", f"qa-{suffix}@example.test", f"qa-fixture-{uuid4().hex}")
+
+
+@pytest.fixture
+def duplicate_user(registration_user, baseline_user):
+    return replace(registration_user, email=baseline_user.email)
 
 
 @pytest.fixture
@@ -78,6 +84,9 @@ def page(browser, base_url, request):
 @pytest.fixture
 def observation(page, base_url, request, baseline_user, registration_user, invalid_password):
     ac = request.node._qa_ac
+    if request.config.getoption("--qa-demo") == SEED2.id:
+        duplicate = request.getfixturevalue("duplicate_user")
+        return DuplicateObservation(page, base_url, ac, baseline_user, duplicate_identity=duplicate)
     identity = {
         "AC-1": registration_user,
         "AC-2": baseline_user,

@@ -5,10 +5,10 @@ executable pytest-bdd tests. Chromium runs against a local synthetic login
 app. A deterministic runner checks two isolated baselines, a separate
 unauthenticated API request, and five single-fault app runs.
 
-The trusted base contains the requirement, contracts, app, tools, CI and
-two Codex skills. It is intentionally empty of generated scenarios, step
-definitions, and approval receipts. The infrastructure checks run
-independently of a live Codex demonstration.
+Each demo starts from a trusted commit with its requirement, contracts, app,
+tools and Codex skills. Its own generated scenario, step definitions and
+receipt enter through the approval workflow. The infrastructure checks run
+independently of live generation.
 
 ## Set up and freeze the base
 
@@ -53,6 +53,10 @@ git push -u origin main
 ```
 
 ## Generate the Gherkin
+
+These commands describe the original SEED-1 run. To replay it, start from
+its original trusted commit before the login feature was approved. Use the
+[SEED-2 guide](docs/seed-2.md) for duplicate registration.
 
 ```sh
 git switch -c demo/seed-1
@@ -159,6 +163,12 @@ gh pr checks --watch
 A human reviewer uses the PR checklist to inspect traceability, actual
 assertions, changed files and CI outcomes. Merge is optional and manual.
 
+## SEED-2 · Duplicate registration
+
+Use the [SEED-2 guide](docs/seed-2.md) for the second demo. It has its own
+requirement, skills, approval paths and reports. The merged SEED-1
+feature and evidence are part of the project history.
+
 ## Evidence, scope and troubleshooting
 
 - `reports/run-*/` contains baseline and mutation JSON, traceability,
@@ -178,7 +188,8 @@ assertions, changed files and CI outcomes. Merge is optional and manual.
   and review all changes. If the agent cannot launch Chromium under the
   sandbox, run `verify` from your own terminal after inspecting the diff.
 - Push CI on `main` runs infrastructure tests. PR CI runs generated
-  verification with read-only token permissions and no model credentials.
+  verification when a PR changes demo artifacts, and infrastructure tests
+  for setup PRs. CI uses read-only token permissions and no model credentials.
   A regular `pull_request` job can execute workflow or script changes from
   a PR. Configure required checks and code-owner review in the `main`
   ruleset. CODEOWNERS uses the configured upstream owner `@camiloavilacm`.
