@@ -11,14 +11,16 @@ from zipfile import ZipFile
 import pytest
 
 from app.server import (
-    ACCEPT_INVALID, BASELINE, FAILED_SESSION, FAULTS, INVALID_PASSWORD, OPEN_SETTINGS,
+    ACCEPT_INVALID, BASELINE, DUPLICATE_ERROR, DUPLICATE_STATUS, FAILED_SESSION, FAULTS,
+    INVALID_PASSWORD, OPEN_SETTINGS,
     REJECT_VALID, TOKEN_PREFIX, WRONG_IDENTITY,
 )
 from tools import pipeline, run_mutants
 from tools.behavior import locator, storage_presence
 from tools.common import AC_IDS, FEATURE, RECEIPT, ROOT, PipelineError, digest, git
+from tools.demos import SEED1, SEED2
 from tools.playwright_trace import trace_events
-from tools.validate_scope import check_scope, generated_hashes
+from tools.validate_scope import check_scope, detect_demo, generated_hashes
 from tools.validate_traceability import approved_feature, feature_structure, lint_generated
 
 
@@ -74,6 +76,23 @@ def test_api_contract_and_fresh_state(registration_user):
         assert api(fresh.url, "/api/user", token=baseline_token)[0] == 401
         assert api(fresh.url, "/api/users/login", credentials(registration_user))[0] == 422
         assert api(fresh.url, "/api/users/login", credentials(BASELINE))[0] == 200
+
+
+@pytest.mark.parametrize(("fault", "status", "body"), [
+    (None, 422, {"errors": {"email": ["has already been taken"]}}),
+    (DUPLICATE_STATUS, 409, {"errors": {"email": ["has already been taken"]}}),
+    (DUPLICATE_ERROR, 422, {"errors": {"user": ["is invalid"]}}),
+])
+def test_duplicate_registration_preserves_original(duplicate_user, fault, status, body):
+    with run_mutants.start_app(fault=fault) as app:
+        assert api(app.url, "/health") == (200, {"ready": True})
+        assert not app.counts
+        assert api(app.url, "/api/users", registration(duplicate_user)) == (status, body)
+        original_status, original = api(app.url, "/api/users/login", credentials(BASELINE))
+        token = assert_user(original_status, original, 200, BASELINE)
+        status, current = api(app.url, "/api/user", token=token)
+        assert_user(status, current, 200, BASELINE)
+    assert app.counts == ({fault: 1} if fault else {})
 
 
 def submit(page, route, identity):
@@ -332,14 +351,14 @@ def test_mutant_evidence_classification(changes, case, outcome):
 def test_baseline_failure_blocks_all_mutants(monkeypatch, tmp_path):
     executed = []
 
-    def case(root, folder, *, fault=None):
+    def case(root, folder, *, fault=None, demo=SEED1):
         executed.append((folder.name, fault))
         return {
             "health_passed": True, "app_stayed_up": True, "exit_code": int(folder.name == "baseline-a"),
             "cases": {ac: {"status": "passed"} for ac in AC_IDS},
         }
 
-    monkeypatch.setattr(run_mutants, "run_pytest", lambda *args: {
+    monkeypatch.setattr(run_mutants, "run_pytest", lambda *args, **kwargs: {
         "exit_code": 0, "error": None, "bindings": [{"ac": "AC-1"}],
     })
     monkeypatch.setattr(run_mutants, "run_case", case)
@@ -378,6 +397,57 @@ def test_repairs_bounded_and_feature_immutable(approved_case):
     put(root, "app/server.py", "# unauthorized change\n")
     with pytest.raises(PipelineError, match="Disallowed change"):
         pipeline.verification(root, "main", session=session)
+
+
+def test_seed2_parser_requires_its_own_feature_tag():
+    draft = """@SEED-2
+Feature: A parser fixture
+  Background:
+    Given a fixture
+  @AC-1
+  Scenario: One probe
+    When an action happens
+    Then an outcome is checked
+"""
+    assert list(feature_structure(draft.encode(), demo=SEED2)) == ["AC-1"]
+    with pytest.raises(PipelineError, match="SEED-2"):
+        feature_structure(draft.replace("SEED-2", "SEED-1").encode(), demo=SEED2)
+
+
+def test_seed2_scope_freezes_seed1_and_selects_new_paths(approved_case):
+    root = approved_case
+    old = put(root, f"{SEED1.steps}/test_probe.py", "# Previous demo\n")
+    git(root, "add", old.relative_to(root).as_posix())
+    git(root, "commit", "-m", "Close the earlier demo")
+    git(root, "branch", "seed2-base")
+    check_scope(root, "seed2-base", stage="draft", demo=SEED2)
+
+    put(root, SEED2.feature, "# Test-only feature\n")
+    put(root, SEED2.receipt, "# Test-only receipt\n")
+    git(root, "add", *SEED2.approval_paths)
+    git(root, "commit", "-m", "Approve the test fixture")
+    name = f"{SEED2.steps}/test_probe.py"
+    put(root, name, "# New demo\n")
+    git(root, "add", name)
+    git(root, "commit", "-m", "Add the generated fixture")
+    assert detect_demo(root, "seed2-base") == SEED2.id
+    assert set(generated_hashes(root, demo=SEED2)) == {name}
+    check_scope(root, "seed2-base", committed=True, demo=SEED2)
+
+    old.write_text("# Changed earlier demo\n")
+    with pytest.raises(PipelineError, match="frozen file"):
+        check_scope(root, "seed2-base", demo=SEED2)
+
+
+def test_seed2_generated_code_cannot_import_seed1_pages(git_case):
+    step = f"{SEED2.steps}/test_probe.py"
+    page = f"{SEED2.pages}/probe.py"
+    put(git_case, step, "from tests.pages import auth\n")
+    put(git_case, page, "# New page object fixture\n")
+    with pytest.raises(PipelineError, match="Forbidden"):
+        lint_generated(git_case, [step, page], demo=SEED2)
+    put(git_case, step, "from tests.seed2.pages import probe\n")
+    lint_generated(git_case, [step, page], demo=SEED2)
 
 
 def test_evidence_formats_do_not_serialize_raw_values(tmp_path):

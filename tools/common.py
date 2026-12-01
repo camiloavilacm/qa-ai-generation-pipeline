@@ -9,14 +9,17 @@ import re
 import subprocess
 import tempfile
 
+from tools.demos import SEED1
+
 ROOT = Path(__file__).resolve().parents[1]
-REQUIREMENT = "requirements/SEED-1.md"
-CONTRACTS = ("contracts/api-expectations.json", "contracts/envelopes.json", "contracts/selectors.json")
-SKILLS = (".agents/skills/generate-gherkin/SKILL.md", ".agents/skills/generate-steps/SKILL.md")
-DRAFT = "drafts/SEED-1/login.feature"
-FEATURE = "features/auth/login.feature"
-RECEIPT = "approvals/login.feature.sha256"
-AC_IDS = ("AC-1", "AC-2", "AC-3")
+# Preserve the original SEED-1 constants for callers.
+REQUIREMENT = SEED1.requirement
+CONTRACTS = SEED1.contracts
+SKILLS = SEED1.skills
+DRAFT = SEED1.draft
+FEATURE = SEED1.feature
+RECEIPT = SEED1.receipt
+AC_IDS = SEED1.ac_ids
 SAFE_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}")
 
 

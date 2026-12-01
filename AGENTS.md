@@ -283,3 +283,18 @@ B. The actual requirement #2 demo is done only after
 7. Run infrastructure tests and whatever generated tests legitimately exist; label unperformed live stages NOT RUN.
 8. Update README with concrete instructions and report evidence honestly.
 Success criterion for this implementation request: deliver a working, small, inspectable project that a human can hand to Codex to carry out an authentic requirement → Gherkin → approved steps → behavioral verification → PR demonstration. No additional architecture beyond what is needed to prove that flow.
+
+## SEED-2 duplicate registration
+
+The SEED-1 documentation above defines the original demo. SEED-2 has its own
+requirement in `requirements/SEED-2.md` and response contract in
+`contracts/duplicate-registration.json`. Follow `docs/seed-2.md` and the
+`generate-duplicate-gherkin` or `generate-duplicate-steps` skill.
+
+During SEED-2 draft generation, the only permitted source write is
+`drafts/SEED-2/duplicate-registration.feature`. Gate 1 requires the human to
+approve and commit the exact `features/auth/duplicate-registration.feature`
+and `approvals/duplicate-registration.feature.sha256`. After approval,
+generation and repairs may add Python files only under `tests/seed2/steps/`
+and `tests/seed2/pages/`. Treat all merged SEED-1 files as trusted. Keep the
+same human approval, publication and review gates, and the two-repair limit.

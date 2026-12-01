@@ -13,9 +13,14 @@ from urllib.error import HTTPError, URLError
 from urllib.request import build_opener, ProxyHandler
 from xml.etree import ElementTree as ET
 
-from app.server import ACCEPT_INVALID, FAILED_SESSION, FAULTS, OPEN_SETTINGS, REJECT_VALID, WRONG_IDENTITY, run
+from app.server import (
+    ACCEPT_INVALID, DUPLICATE_ERROR, DUPLICATE_FAULTS, DUPLICATE_STATUS, FAILED_SESSION, FAULTS,
+    OPEN_SETTINGS, REJECT_VALID, WRONG_IDENTITY, run,
+)
 from tools.behavior import REASONS
-from tools.common import AC_IDS, ROOT, PipelineError, atomic_json, child_env, load_json
+from tools.common import ROOT, PipelineError, atomic_json, child_env, load_json
+
+from tools.demos import SEED1, SEED2
 
 CASE_TIMEOUT = 60
 TARGETS = {
@@ -24,7 +29,11 @@ TARGETS = {
     ACCEPT_INVALID: ("AC-3", {"invalid_status"}),
     FAILED_SESSION: ("AC-3", {"unexpected_auth", "protected_redirect", "identity_visible"}),
     OPEN_SETTINGS: ("AC-3", {"protected_redirect", "identity_visible"}),
+    DUPLICATE_STATUS: ("AC-1", {"duplicate_status"}),
+    DUPLICATE_ERROR: ("AC-1", {"duplicate_body"}),
 }
+DEMO_FAULTS = {SEED1.id: FAULTS, SEED2.id: DUPLICATE_FAULTS}
+ALL_FAULTS = (*FAULTS, *DUPLICATE_FAULTS)
 
 
 @dataclass
@@ -60,7 +69,7 @@ def start_app(root=ROOT, fault=None):
                     event = json.loads(line)
                     if event["event"] == "ready":
                         ready.put(event["port"])
-                    elif event["event"] == "fault" and event["fault"] in FAULTS:
+                    elif event["event"] == "fault" and event["fault"] in ALL_FAULTS:
                         counts[event["fault"]] += 1
                 except (ValueError, KeyError, TypeError):
                     continue
@@ -90,11 +99,11 @@ def start_app(root=ROOT, fault=None):
             reader.join(timeout=3)
 
 
-def run_pytest(root, folder, *, url=None, ac=None):
+def run_pytest(root, folder, *, url=None, ac=None, demo=SEED1):
     folder.mkdir(parents=True, exist_ok=True)
     command = [
         sys.executable, "-m", "pytest", "-q", "--tb=no", "-p", "pytest_bdd.plugin",
-        "-p", "tools.pytest_evidence", "tests/steps", "--qa-evidence", str(folder),
+        "-p", "tools.pytest_evidence", demo.steps, "--qa-evidence", str(folder), "--qa-demo", demo.id,
     ]
     if url is None:
         command.append("--collect-only")
@@ -131,12 +140,14 @@ def independent_contract(root):
             "command": "GET /api/user without Authorization (isolated app)"}
 
 
-def run_case(root, folder, *, fault=None):
+def run_case(root, folder, *, fault=None, demo=SEED1):
     details = {"health_passed": False, "app_stayed_up": False, "fault_hits": 0, "cases": {}}
     try:
         with start_app(root, fault) as app:
             details["health_passed"] = True
-            details.update(run_pytest(root, folder, url=app.url, ac=TARGETS[fault][0] if fault else None))
+            details.update(run_pytest(
+                root, folder, url=app.url, ac=TARGETS[fault][0] if fault else None, demo=demo,
+            ))
             details["app_stayed_up"] = app.process.poll() is None
         if fault:
             details["fault_hits"] = app.counts[fault]
@@ -144,15 +155,15 @@ def run_case(root, folder, *, fault=None):
             details["app_stayed_up"] = False
     except (PipelineError, OSError):
         details["error"] = "App startup or case infrastructure failed."
-    junit(folder / "junit.xml", folder.name, details)
+    junit(folder / "junit.xml", folder.name, details, demo=demo)
     atomic_json(folder / "result.json", details)
     return details
 
 
-def baseline_passed(result):
+def baseline_passed(result, *, demo=SEED1):
     return (
         result.get("health_passed") and result.get("app_stayed_up") and not result.get("error")
-        and result.get("exit_code") == 0 and set(result["cases"]) == set(AC_IDS)
+        and result.get("exit_code") == 0 and set(result["cases"]) == set(demo.ac_ids)
         and all(case["status"] == "passed" for case in result["cases"].values())
     )
 
@@ -188,7 +199,7 @@ def classify(fault, result):
     }
 
 
-def junit(path, name, result):
+def junit(path, name, result, *, demo=SEED1):
     # Build JUnit from trusted fields. Pytest's default XML can include
     # assertion operands, exception reprs, captured output and credentials.
     cases = result.get("cases", {}) or {"infrastructure": {"status": "invalid", "reason": "No case executed."}}
@@ -196,7 +207,7 @@ def junit(path, name, result):
     errors = sum(case["status"] in ("invalid", "unexecuted") for case in cases.values())
     suite = ET.Element("testsuite", name=name, tests=str(len(cases)), failures=str(failures), errors=str(errors))
     for ac, case in sorted(cases.items()):
-        testcase = ET.SubElement(suite, "testcase", name=ac, classname="seed1")
+        testcase = ET.SubElement(suite, "testcase", name=ac, classname=demo.id.lower().replace("-", ""))
         status = case["status"]
         if status != "passed":
             element = "failure" if status in ("behavior_failure", "ambiguous") else "error"
@@ -206,17 +217,17 @@ def junit(path, name, result):
     ET.ElementTree(suite).write(path, encoding="utf-8", xml_declaration=True)
 
 
-def execute_verification(root, folder):
+def execute_verification(root, folder, *, demo=SEED1):
     result = {"baselines": [], "mutants": [], "api": {"status": "not_run"}, "failure": None}
-    collection = run_pytest(root, folder / "collection")
+    collection = run_pytest(root, folder / "collection", demo=demo)
     result["collection"] = collection
     if collection["exit_code"] != 0 or collection["error"] or not collection["bindings"]:
         result["failure"] = collection["error"] or "Generated scenario collection failed."
         return result
 
     for name in ("baseline-a", "baseline-b"):
-        baseline = run_case(root, folder / name)
-        result["baselines"].append({"name": name, "passed": bool(baseline_passed(baseline)), **baseline})
+        baseline = run_case(root, folder / name, demo=demo)
+        result["baselines"].append({"name": name, "passed": bool(baseline_passed(baseline, demo=demo)), **baseline})
     try:
         result["api"] = independent_contract(root)
     except (PipelineError, OSError, ValueError):
@@ -225,16 +236,17 @@ def execute_verification(root, folder):
         result["failure"] = "Baseline or independent API 401 verification failed. Mutants were not run."
         return result
 
-    for fault in FAULTS:
-        case = run_case(root, folder / "mutants" / fault, fault=fault)
+    faults = DEMO_FAULTS[demo.id]
+    for fault in faults:
+        case = run_case(root, folder / "mutants" / fault, fault=fault, demo=demo)
         result["mutants"].append(classify(fault, case))
     if not all(mutant["outcome"] == "killed" for mutant in result["mutants"]):
-        result["failure"] = "Five verified mutant kills are required."
+        result["failure"] = f"All {len(faults)} targeted mutants must be killed."
     return result
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] != "--serve-case" or sys.argv[2] not in ("normal", *FAULTS):
+    if len(sys.argv) != 3 or sys.argv[1] != "--serve-case" or sys.argv[2] not in ("normal", *ALL_FAULTS):
         raise SystemExit("Run verification through tools/pipeline.py.")
     selected = sys.argv[2]
     run(0, fault=None if selected == "normal" else selected, emit=lambda event: print(json.dumps(event), flush=True))

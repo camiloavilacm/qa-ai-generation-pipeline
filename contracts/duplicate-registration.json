@@ -1,0 +1,13 @@
+{
+  "register_rejection": {
+    "method": "POST",
+    "path": "/api/users",
+    "status": 422,
+    "body": {"errors": {"email": ["has already been taken"]}}
+  },
+  "ui": {
+    "route": "/register",
+    "alert": {"by": "role", "value": "alert"},
+    "message": "The request could not be completed."
+  }
+}

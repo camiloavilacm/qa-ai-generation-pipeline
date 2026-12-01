@@ -1,4 +1,4 @@
-name: SEED-1 validation
+name: QA demo validation
 
 on:
   push:
@@ -28,7 +28,7 @@ jobs:
 
   generated:
     if: github.event_name == 'pull_request'
-    name: Generated SEED-1 verification
+    name: Generated demo verification
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -41,31 +41,42 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check committed change scope
+        id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: python -m tools.validate_scope --base "$BASE_SHA"
+        run: |
+          demo=$(python -m tools.validate_scope --base "$BASE_SHA" --detect)
+          if [[ -n "$demo" ]]; then
+            python -m tools.validate_scope --base "$BASE_SHA" --demo "$demo"
+          fi
+          echo "demo=$demo" >> "$GITHUB_OUTPUT"
       - run: python -m pip install -r requirements-dev.txt
       - run: python -m playwright install --with-deps chromium
+      - name: Verify infrastructure changes
+        if: steps.scope.outputs.demo == ''
+        run: python -m pytest -q --tb=no tests/test_contract_and_tools.py
       - name: Verify approved scenarios
+        if: steps.scope.outputs.demo != ''
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: python tools/pipeline.py ci SEED-1 --base "$BASE_SHA"
+          DEMO: ${{ steps.scope.outputs.demo }}
+        run: python tools/pipeline.py ci "$DEMO" --base "$BASE_SHA"
       - name: Publish run summary
         if: always()
         run: |
-          if compgen -G 'reports/run-*/SUMMARY.md' > /dev/null; then
-            cat reports/run-*/SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+          if [[ -d reports ]]; then
+            find reports -type f -name SUMMARY.md -exec cat {} + >> "$GITHUB_STEP_SUMMARY"
           fi
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && steps.scope.outputs.demo != ''
         with:
-          name: seed-1-evidence
+          name: ${{ steps.scope.outputs.demo == 'SEED-2' && 'seed-2-evidence' || 'seed-1-evidence' }}
           if-no-files-found: ignore
           path: |
-            reports/run-*/SUMMARY.md
-            reports/run-*/verification.json
-            reports/run-*/baselines.json
-            reports/run-*/mutations.json
-            reports/run-*/traceability.json
-            reports/run-*/**/junit.xml
-            reports/run-*/**/*-playwright-trace.json
+            reports/**/run-*/SUMMARY.md
+            reports/**/run-*/verification.json
+            reports/**/run-*/baselines.json
+            reports/**/run-*/mutations.json
+            reports/**/run-*/traceability.json
+            reports/**/run-*/**/junit.xml
+            reports/**/run-*/**/*-playwright-trace.json

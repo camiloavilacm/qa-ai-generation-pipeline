@@ -3,3 +3,4 @@ __pycache__/
 .pytest_cache/
 reports/
 /drafts/SEED-1/login.feature
+/drafts/SEED-2/duplicate-registration.feature
