@@ -1,0 +1,723 @@
+{
+  "api": {
+    "command": "GET /api/user without Authorization (isolated app)",
+    "http_status": 401,
+    "status": "passed"
+  },
+  "baselines": [
+    {
+      "app_stayed_up": true,
+      "bindings": [
+        {
+          "ac": "AC-1",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:unique_registration_identity",
+              "line": 11
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_registration",
+              "line": 12
+            },
+            {
+              "function": "tests/steps/test_login.py:successful_response_status",
+              "line": 13
+            },
+            {
+              "function": "tests/steps/test_login.py:registration_response_user",
+              "line": 14
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_authenticated",
+              "line": 15
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 16
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_remains_on_settings",
+              "line": 17
+            },
+            {
+              "function": "tests/steps/test_login.py:settings_shows_identity",
+              "line": 18
+            }
+          ],
+          "title": "Register a new identity and access its settings"
+        },
+        {
+          "ac": "AC-2",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_valid_login",
+              "line": 22
+            },
+            {
+              "function": "tests/steps/test_login.py:successful_response_status",
+              "line": 23
+            },
+            {
+              "function": "tests/steps/test_login.py:login_response_user",
+              "line": 24
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_authenticated",
+              "line": 25
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 26
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_remains_on_settings",
+              "line": 27
+            },
+            {
+              "function": "tests/steps/test_login.py:settings_shows_identity",
+              "line": 28
+            }
+          ],
+          "title": "Sign in as the baseline user and access its settings"
+        },
+        {
+          "ac": "AC-3",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_invalid_login",
+              "line": 32
+            },
+            {
+              "function": "tests/steps/test_login.py:invalid_login_response_status",
+              "line": 33
+            },
+            {
+              "function": "tests/steps/test_login.py:invalid_login_response_body",
+              "line": 34
+            },
+            {
+              "function": "tests/steps/test_login.py:login_alert_matches",
+              "line": 35
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_unauthenticated",
+              "line": 36
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 37
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_redirects_to_login",
+              "line": 38
+            },
+            {
+              "function": "tests/steps/test_login.py:sign_in_heading_is_visible",
+              "line": 39
+            },
+            {
+              "function": "tests/steps/test_login.py:account_identity_is_absent",
+              "line": 40
+            }
+          ],
+          "title": "Reject an invalid password and deny access to settings"
+        }
+      ],
+      "cases": {
+        "AC-1": {
+          "checks": [
+            "authenticated",
+            "settings_identity",
+            "success_response"
+          ],
+          "status": "passed"
+        },
+        "AC-2": {
+          "checks": [
+            "authenticated",
+            "settings_identity",
+            "success_response"
+          ],
+          "status": "passed"
+        },
+        "AC-3": {
+          "checks": [
+            "identity_absent",
+            "invalid_message",
+            "invalid_response",
+            "no_auth",
+            "protected_redirect"
+          ],
+          "status": "passed"
+        }
+      },
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>"
+      ],
+      "error": null,
+      "exit_code": 0,
+      "fault_hits": 0,
+      "health_passed": true,
+      "name": "baseline-a",
+      "passed": true,
+      "timed_out": false
+    },
+    {
+      "app_stayed_up": true,
+      "bindings": [
+        {
+          "ac": "AC-1",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:unique_registration_identity",
+              "line": 11
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_registration",
+              "line": 12
+            },
+            {
+              "function": "tests/steps/test_login.py:successful_response_status",
+              "line": 13
+            },
+            {
+              "function": "tests/steps/test_login.py:registration_response_user",
+              "line": 14
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_authenticated",
+              "line": 15
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 16
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_remains_on_settings",
+              "line": 17
+            },
+            {
+              "function": "tests/steps/test_login.py:settings_shows_identity",
+              "line": 18
+            }
+          ],
+          "title": "Register a new identity and access its settings"
+        },
+        {
+          "ac": "AC-2",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_valid_login",
+              "line": 22
+            },
+            {
+              "function": "tests/steps/test_login.py:successful_response_status",
+              "line": 23
+            },
+            {
+              "function": "tests/steps/test_login.py:login_response_user",
+              "line": 24
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_authenticated",
+              "line": 25
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 26
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_remains_on_settings",
+              "line": 27
+            },
+            {
+              "function": "tests/steps/test_login.py:settings_shows_identity",
+              "line": 28
+            }
+          ],
+          "title": "Sign in as the baseline user and access its settings"
+        },
+        {
+          "ac": "AC-3",
+          "steps": [
+            {
+              "function": "tests/steps/test_login.py:seeded_baseline",
+              "line": 6
+            },
+            {
+              "function": "tests/steps/test_login.py:fresh_browser_context",
+              "line": 7
+            },
+            {
+              "function": "tests/steps/test_login.py:submit_invalid_login",
+              "line": 32
+            },
+            {
+              "function": "tests/steps/test_login.py:invalid_login_response_status",
+              "line": 33
+            },
+            {
+              "function": "tests/steps/test_login.py:invalid_login_response_body",
+              "line": 34
+            },
+            {
+              "function": "tests/steps/test_login.py:login_alert_matches",
+              "line": 35
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_is_unauthenticated",
+              "line": 36
+            },
+            {
+              "function": "tests/steps/test_login.py:navigate_to_settings",
+              "line": 37
+            },
+            {
+              "function": "tests/steps/test_login.py:browser_redirects_to_login",
+              "line": 38
+            },
+            {
+              "function": "tests/steps/test_login.py:sign_in_heading_is_visible",
+              "line": 39
+            },
+            {
+              "function": "tests/steps/test_login.py:account_identity_is_absent",
+              "line": 40
+            }
+          ],
+          "title": "Reject an invalid password and deny access to settings"
+        }
+      ],
+      "cases": {
+        "AC-1": {
+          "checks": [
+            "authenticated",
+            "settings_identity",
+            "success_response"
+          ],
+          "status": "passed"
+        },
+        "AC-2": {
+          "checks": [
+            "authenticated",
+            "settings_identity",
+            "success_response"
+          ],
+          "status": "passed"
+        },
+        "AC-3": {
+          "checks": [
+            "identity_absent",
+            "invalid_message",
+            "invalid_response",
+            "no_auth",
+            "protected_redirect"
+          ],
+          "status": "passed"
+        }
+      },
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>"
+      ],
+      "error": null,
+      "exit_code": 0,
+      "fault_hits": 0,
+      "health_passed": true,
+      "name": "baseline-b",
+      "passed": true,
+      "timed_out": false
+    }
+  ],
+  "collection": {
+    "bindings": [
+      {
+        "ac": "AC-1",
+        "steps": [
+          {
+            "function": "tests/steps/test_login.py:seeded_baseline",
+            "line": 6
+          },
+          {
+            "function": "tests/steps/test_login.py:fresh_browser_context",
+            "line": 7
+          },
+          {
+            "function": "tests/steps/test_login.py:unique_registration_identity",
+            "line": 11
+          },
+          {
+            "function": "tests/steps/test_login.py:submit_registration",
+            "line": 12
+          },
+          {
+            "function": "tests/steps/test_login.py:successful_response_status",
+            "line": 13
+          },
+          {
+            "function": "tests/steps/test_login.py:registration_response_user",
+            "line": 14
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_is_authenticated",
+            "line": 15
+          },
+          {
+            "function": "tests/steps/test_login.py:navigate_to_settings",
+            "line": 16
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_remains_on_settings",
+            "line": 17
+          },
+          {
+            "function": "tests/steps/test_login.py:settings_shows_identity",
+            "line": 18
+          }
+        ],
+        "title": "Register a new identity and access its settings"
+      },
+      {
+        "ac": "AC-2",
+        "steps": [
+          {
+            "function": "tests/steps/test_login.py:seeded_baseline",
+            "line": 6
+          },
+          {
+            "function": "tests/steps/test_login.py:fresh_browser_context",
+            "line": 7
+          },
+          {
+            "function": "tests/steps/test_login.py:submit_valid_login",
+            "line": 22
+          },
+          {
+            "function": "tests/steps/test_login.py:successful_response_status",
+            "line": 23
+          },
+          {
+            "function": "tests/steps/test_login.py:login_response_user",
+            "line": 24
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_is_authenticated",
+            "line": 25
+          },
+          {
+            "function": "tests/steps/test_login.py:navigate_to_settings",
+            "line": 26
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_remains_on_settings",
+            "line": 27
+          },
+          {
+            "function": "tests/steps/test_login.py:settings_shows_identity",
+            "line": 28
+          }
+        ],
+        "title": "Sign in as the baseline user and access its settings"
+      },
+      {
+        "ac": "AC-3",
+        "steps": [
+          {
+            "function": "tests/steps/test_login.py:seeded_baseline",
+            "line": 6
+          },
+          {
+            "function": "tests/steps/test_login.py:fresh_browser_context",
+            "line": 7
+          },
+          {
+            "function": "tests/steps/test_login.py:submit_invalid_login",
+            "line": 32
+          },
+          {
+            "function": "tests/steps/test_login.py:invalid_login_response_status",
+            "line": 33
+          },
+          {
+            "function": "tests/steps/test_login.py:invalid_login_response_body",
+            "line": 34
+          },
+          {
+            "function": "tests/steps/test_login.py:login_alert_matches",
+            "line": 35
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_is_unauthenticated",
+            "line": 36
+          },
+          {
+            "function": "tests/steps/test_login.py:navigate_to_settings",
+            "line": 37
+          },
+          {
+            "function": "tests/steps/test_login.py:browser_redirects_to_login",
+            "line": 38
+          },
+          {
+            "function": "tests/steps/test_login.py:sign_in_heading_is_visible",
+            "line": 39
+          },
+          {
+            "function": "tests/steps/test_login.py:account_identity_is_absent",
+            "line": 40
+          }
+        ],
+        "title": "Reject an invalid password and deny access to settings"
+      }
+    ],
+    "cases": {},
+    "command": [
+      "<local-path>",
+      "-m",
+      "pytest",
+      "-q",
+      "--tb=no",
+      "-p",
+      "pytest_bdd.plugin",
+      "-p",
+      "tools.pytest_evidence",
+      "tests/steps",
+      "--qa-evidence",
+      "<local-path>",
+      "--collect-only"
+    ],
+    "error": null,
+    "exit_code": 0,
+    "timed_out": false
+  },
+  "failure": null,
+  "feature_sha256": "3bd3ccee45e6be0f5a436134d53ea7d0062264826d93a411832ffc4590c2f253",
+  "files": {
+    "tests/pages/auth.py": "baca4b6ed97b087bf77f7533e15fb9616474aeb07055651cd895f62164336b64",
+    "tests/steps/test_login.py": "34c4a8835d3f4e67ccb2cf817c628df56b15818cc0e896a5d1a2201366a8a638"
+  },
+  "gate1_commit": "b005453fc742baf65f3c37aa9cc5645ec587a9ce",
+  "git_base": "22682d1132ef15816bc166d4d33fea9cf5055a2f",
+  "git_sha": "b0369e2ecb337dabe7cbb31437614807e2e3a417",
+  "input_sha256": {
+    ".agents/skills/generate-gherkin/SKILL.md": "bbf894050a789e0de7ffb972d968c460306438ffbc4b17dab9f621aecc10cfd9",
+    ".agents/skills/generate-steps/SKILL.md": "9b646174105c27a8f37d05c518919ac4a5ef60abbb91dd35ea5be0f2135bf4cb",
+    "contracts/api-expectations.json": "c9798589823204532bac7a64a392f9b20aab4fb581db222b73e235b0e462b216",
+    "contracts/envelopes.json": "7da56a3cc011ec260ab607be2001de6c6ec8b614e1157b56a25ef044e779c316",
+    "contracts/selectors.json": "e16a07e6431eacba44ea9142415b548a1cfe0f31020f50a2594aa5a48486ae29",
+    "requirements/SEED-1.md": "994cbe57307640abf9014b6925d34f2ee2a337cfefb879568aa8f2ddc7ba0d91"
+  },
+  "models": {},
+  "mutants": [
+    {
+      "ac": "AC-1",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-1"
+      ],
+      "fault": "BUG_WRONG_REGISTRATION_IDENTITY",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "The response user differed from the expected identity.",
+      "step_line": 13
+    },
+    {
+      "ac": "AC-2",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-2"
+      ],
+      "fault": "BUG_REJECT_VALID_LOGIN",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "Valid login returned the wrong HTTP status.",
+      "step_line": 23
+    },
+    {
+      "ac": "AC-3",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-3"
+      ],
+      "fault": "BUG_ACCEPT_ANY_PASSWORD",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "Invalid credentials returned the wrong HTTP status.",
+      "step_line": 33
+    },
+    {
+      "ac": "AC-3",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-3"
+      ],
+      "fault": "BUG_SESSION_ON_FAILED_LOGIN",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "The rejected browser session contained authentication state.",
+      "step_line": 36
+    },
+    {
+      "ac": "AC-3",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-3"
+      ],
+      "fault": "BUG_PROTECTED_ROUTE_OPEN",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "Direct settings navigation exposed an authenticated view instead of redirecting.",
+      "step_line": 38
+    }
+  ],
+  "passed": true,
+  "repairs": [],
+  "report_dir": "run-dft8d326",
+  "requirement": "SEED-1",
+  "schema_version": 1
+}

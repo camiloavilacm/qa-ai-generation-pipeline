@@ -1,0 +1,338 @@
+{
+  "api": {
+    "command": "GET /api/user without Authorization (isolated app)",
+    "http_status": 401,
+    "status": "passed"
+  },
+  "baselines": [
+    {
+      "app_stayed_up": true,
+      "bindings": [
+        {
+          "ac": "AC-1",
+          "steps": [
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:seeded_account_exists",
+              "line": 8
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:fresh_unauthenticated_context",
+              "line": 9
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:submit_duplicate_registration",
+              "line": 13
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_registration_is_rejected",
+              "line": 14
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_submission_displays_rejection",
+              "line": 15
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:rejected_registration_has_no_browser_session",
+              "line": 16
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:sign_in_with_original_account",
+              "line": 17
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_matches_response",
+              "line": 18
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_has_browser_session",
+              "line": 19
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:settings_displays_original_email",
+              "line": 20
+            }
+          ],
+          "title": "Duplicate registration preserves the original account"
+        }
+      ],
+      "cases": {
+        "AC-1": {
+          "checks": [
+            "duplicate_no_auth",
+            "duplicate_response",
+            "original_account"
+          ],
+          "status": "passed"
+        }
+      },
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/seed2/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-demo",
+        "SEED-2",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>"
+      ],
+      "error": null,
+      "exit_code": 0,
+      "fault_hits": 0,
+      "health_passed": true,
+      "name": "baseline-a",
+      "passed": true,
+      "timed_out": false
+    },
+    {
+      "app_stayed_up": true,
+      "bindings": [
+        {
+          "ac": "AC-1",
+          "steps": [
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:seeded_account_exists",
+              "line": 8
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:fresh_unauthenticated_context",
+              "line": 9
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:submit_duplicate_registration",
+              "line": 13
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_registration_is_rejected",
+              "line": 14
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_submission_displays_rejection",
+              "line": 15
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:rejected_registration_has_no_browser_session",
+              "line": 16
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:sign_in_with_original_account",
+              "line": 17
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_matches_response",
+              "line": 18
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_has_browser_session",
+              "line": 19
+            },
+            {
+              "function": "tests/seed2/steps/test_duplicate_registration.py:settings_displays_original_email",
+              "line": 20
+            }
+          ],
+          "title": "Duplicate registration preserves the original account"
+        }
+      ],
+      "cases": {
+        "AC-1": {
+          "checks": [
+            "duplicate_no_auth",
+            "duplicate_response",
+            "original_account"
+          ],
+          "status": "passed"
+        }
+      },
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/seed2/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-demo",
+        "SEED-2",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>"
+      ],
+      "error": null,
+      "exit_code": 0,
+      "fault_hits": 0,
+      "health_passed": true,
+      "name": "baseline-b",
+      "passed": true,
+      "timed_out": false
+    }
+  ],
+  "collection": {
+    "bindings": [
+      {
+        "ac": "AC-1",
+        "steps": [
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:seeded_account_exists",
+            "line": 8
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:fresh_unauthenticated_context",
+            "line": 9
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:submit_duplicate_registration",
+            "line": 13
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_registration_is_rejected",
+            "line": 14
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:duplicate_submission_displays_rejection",
+            "line": 15
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:rejected_registration_has_no_browser_session",
+            "line": 16
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:sign_in_with_original_account",
+            "line": 17
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_matches_response",
+            "line": 18
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:original_account_has_browser_session",
+            "line": 19
+          },
+          {
+            "function": "tests/seed2/steps/test_duplicate_registration.py:settings_displays_original_email",
+            "line": 20
+          }
+        ],
+        "title": "Duplicate registration preserves the original account"
+      }
+    ],
+    "cases": {},
+    "command": [
+      "<local-path>",
+      "-m",
+      "pytest",
+      "-q",
+      "--tb=no",
+      "-p",
+      "pytest_bdd.plugin",
+      "-p",
+      "tools.pytest_evidence",
+      "tests/seed2/steps",
+      "--qa-evidence",
+      "<local-path>",
+      "--qa-demo",
+      "SEED-2",
+      "--collect-only"
+    ],
+    "error": null,
+    "exit_code": 0,
+    "timed_out": false
+  },
+  "failure": null,
+  "feature_sha256": "40f89c68aada473dabf275dbac1c53e4ce615f18dbdcf549ed01af90993a26a6",
+  "files": {
+    "tests/seed2/pages/duplicate_registration.py": "16093fd33336c8549cf3a117c1733cac8f31df5fcb3fc2159600de7c0e5b0f3f",
+    "tests/seed2/steps/test_duplicate_registration.py": "fcc87a92d072b19ef2cc190b713b407b11170fcaa7b0f28a90d832a7c40ddc26"
+  },
+  "gate1_commit": "cf636ccbd416fd0126c57d89d254d6d593fd38a6",
+  "git_base": "19d54ca2411b39ea322e0e754d0710efa1fb62ed",
+  "git_sha": "2dd1c1da443229cf833d9e10280db2580befe5f6",
+  "input_sha256": {
+    ".agents/skills/generate-duplicate-gherkin/SKILL.md": "3e3462220726c6e53c8053360203cb57406218ad85611e905520bac6bcc9be94",
+    ".agents/skills/generate-duplicate-steps/SKILL.md": "7513d1b0c6a44f3512c0774dddfb266008cd66afb57630e553f04f99c5e6a707",
+    "contracts/api-expectations.json": "c9798589823204532bac7a64a392f9b20aab4fb581db222b73e235b0e462b216",
+    "contracts/duplicate-registration.json": "35af5b7a882fd61f9aa05e1278da29a0cf9dc98274aa1f80f5016c15f19c6783",
+    "contracts/envelopes.json": "7da56a3cc011ec260ab607be2001de6c6ec8b614e1157b56a25ef044e779c316",
+    "contracts/selectors.json": "e16a07e6431eacba44ea9142415b548a1cfe0f31020f50a2594aa5a48486ae29",
+    "requirements/SEED-2.md": "275f489d1f17d3cd7e04f5ffad74e4253465256ab3905475ef6dece754e000cd"
+  },
+  "models": {},
+  "mutants": [
+    {
+      "ac": "AC-1",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/seed2/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-demo",
+        "SEED-2",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-1"
+      ],
+      "fault": "BUG_DUPLICATE_STATUS",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "Registration with an existing email returned the wrong HTTP status.",
+      "step_line": 14
+    },
+    {
+      "ac": "AC-1",
+      "command": [
+        "<local-path>",
+        "-m",
+        "pytest",
+        "-q",
+        "--tb=no",
+        "-p",
+        "pytest_bdd.plugin",
+        "-p",
+        "tools.pytest_evidence",
+        "tests/seed2/steps",
+        "--qa-evidence",
+        "<local-path>",
+        "--qa-demo",
+        "SEED-2",
+        "--qa-base-url",
+        "http://127.0.0.1:<port>",
+        "--qa-ac",
+        "AC-1"
+      ],
+      "fault": "BUG_DUPLICATE_ERROR",
+      "fault_hits": 1,
+      "health_passed": true,
+      "outcome": "killed",
+      "pytest_exit_code": 1,
+      "reason": "The repeat registration returned the wrong email error.",
+      "step_line": 14
+    }
+  ],
+  "passed": true,
+  "repairs": [],
+  "report_dir": "run-2z6ehmcz",
+  "requirement": "SEED-2",
+  "schema_version": 1
+}
