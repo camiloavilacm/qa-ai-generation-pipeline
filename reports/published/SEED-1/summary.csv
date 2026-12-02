@@ -1,0 +1,9 @@
+type,name,status,acceptance_criterion,fault_hits,reason
+baseline,baseline-a,passed,,,
+baseline,baseline-b,passed,,,
+api,Unauthenticated current-user request,passed,,,
+mutant,BUG_WRONG_REGISTRATION_IDENTITY,killed,AC-1,1,The response user differed from the expected identity.
+mutant,BUG_REJECT_VALID_LOGIN,killed,AC-2,1,Valid login returned the wrong HTTP status.
+mutant,BUG_ACCEPT_ANY_PASSWORD,killed,AC-3,1,Invalid credentials returned the wrong HTTP status.
+mutant,BUG_SESSION_ON_FAILED_LOGIN,killed,AC-3,1,The rejected browser session contained authentication state.
+mutant,BUG_PROTECTED_ROUTE_OPEN,killed,AC-3,1,Direct settings navigation exposed an authenticated view instead of redirecting.

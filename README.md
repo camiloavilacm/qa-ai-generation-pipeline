@@ -222,14 +222,30 @@ After `verify` completes, render a standalone local dashboard from its
 machine-readable report:
 
 ```sh
-python tools/results_dashboard.py reports/seed-2/validation.json
+python tools/results_dashboard.py reports/validation.json \
+  --output reports/published/SEED-1/dashboard.html \
+  --output-json reports/published/SEED-1/verification.json \
+  --csv-output reports/published/SEED-1/summary.csv
+python tools/results_dashboard.py reports/seed-2/validation.json \
+  --output reports/published/SEED-2/dashboard.html \
+  --output-json reports/published/SEED-2/verification.json \
+  --csv-output reports/published/SEED-2/summary.csv
 ```
 
-Open `reports/seed-2/results.html` in a browser. The page summarizes baseline
-and mutant outcomes and provides clear **Download full results (JSON)** and
-**Download summary (CSV)** buttons. For SEED-1, use
-`reports/validation.json` as the input path. The HTML embeds the selected
-report, so it works offline and does not send results to a service.
+Open either `dashboard.html` in a browser. Each page summarizes baseline and
+mutant outcomes and provides **Download full results (JSON)** and **Download
+summary (CSV)** buttons. The published snapshots are available under
+[`reports/published/`](reports/published/):
+
+| Demo | Offline dashboard | Full JSON | CSV summary |
+| --- | --- | --- | --- |
+| SEED-1 | [dashboard.html](reports/published/SEED-1/dashboard.html) | [verification.json](reports/published/SEED-1/verification.json) | [summary.csv](reports/published/SEED-1/summary.csv) |
+| SEED-2 | [dashboard.html](reports/published/SEED-2/dashboard.html) | [verification.json](reports/published/SEED-2/verification.json) | [summary.csv](reports/published/SEED-2/summary.csv) |
+
+Download the HTML dashboard and open it locally to use its buttons. The JSON
+and CSV files are directly available from the repository. Published JSON and
+CSV redact local filesystem paths and ephemeral localhost ports. The HTML
+embeds the selected report, works offline, and sends no data to a service.
 
 ## Run infrastructure checks
 

@@ -1,9 +1,14 @@
 """Render a self-contained results page from a pipeline verification JSON file."""
 
 import argparse
+import csv
+import io
 import json
 from pathlib import Path
 import re
+
+LOCAL_PATH = re.compile(r"(?<![A-Za-z0-9])/(?:Users|private|tmp|home|var)/[^\s,\"\]]+")
+LOCAL_PORT = re.compile(r"(https?://127\.0\.0\.1):\d+")
 
 
 TEMPLATE = r"""<!doctype html>
@@ -151,7 +156,7 @@ TEMPLATE = r"""<!doctype html>
         </table>
       </div>
     </section>
-    <p class="footer">The downloads are generated locally from the selected verification JSON. No data is sent to a service.</p>
+    <p class="footer">The downloads are generated locally. Local filesystem paths and ephemeral localhost ports are redacted; no data is sent to a service.</p>
   </main>
   <script id="verification-data" type="application/json">__REPORT_JSON__</script>
   <script>
@@ -271,10 +276,40 @@ def dashboard_html(report):
     return TEMPLATE.replace("__REPORT_JSON__", payload)
 
 
+def sanitize_report(value):
+    """Redact workstation paths and ephemeral local ports from shareable output."""
+    if isinstance(value, dict):
+        return {key: sanitize_report(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [sanitize_report(item) for item in value]
+    if isinstance(value, str):
+        value = LOCAL_PATH.sub("<local-path>", value)
+        return LOCAL_PORT.sub(r"\1:<port>", value)
+    return value
+
+
+def summary_csv(report):
+    output = io.StringIO(newline="")
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(("type", "name", "status", "acceptance_criterion", "fault_hits", "reason"))
+    for run in report.get("baselines", []):
+        writer.writerow(("baseline", run.get("name", ""), "passed" if run.get("passed") else "failed", "", "", ""))
+    api = report.get("api", {})
+    writer.writerow(("api", "Unauthenticated current-user request", api.get("status", "not recorded"), "", "", ""))
+    for mutant in report.get("mutants", []):
+        writer.writerow((
+            "mutant", mutant.get("fault", ""), mutant.get("outcome", "unknown"),
+            mutant.get("ac", ""), mutant.get("fault_hits", ""), mutant.get("reason", ""),
+        ))
+    return output.getvalue()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path, help="pipeline verification JSON file")
     parser.add_argument("--output", type=Path, help="HTML output path (default: alongside the report)")
+    parser.add_argument("--output-json", type=Path, help="write a sanitized JSON copy")
+    parser.add_argument("--csv-output", type=Path, help="write a CSV summary")
     args = parser.parse_args()
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
@@ -282,10 +317,19 @@ def main():
         parser.error(f"cannot read verification JSON: {error}")
     if not isinstance(report, dict) or not isinstance(report.get("baselines"), list) or not isinstance(report.get("mutants"), list):
         parser.error("report must contain baseline and mutant result arrays")
+    report = sanitize_report(report)
     output = args.output or args.report.with_name("results.html")
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(dashboard_html(report), encoding="utf-8")
     print(f"Results dashboard written to {output}")
+    if args.output_json:
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"Sanitized JSON report written to {args.output_json}")
+    if args.csv_output:
+        args.csv_output.parent.mkdir(parents=True, exist_ok=True)
+        args.csv_output.write_text(summary_csv(report), encoding="utf-8")
+        print(f"CSV summary written to {args.csv_output}")
 
 
 if __name__ == "__main__":
