@@ -216,6 +216,21 @@ gh pr create --base main --head "$DEMO_BRANCH" \
 gh pr checks --watch
 ```
 
+## View and download results
+
+After `verify` completes, render a standalone local dashboard from its
+machine-readable report:
+
+```sh
+python tools/results_dashboard.py reports/seed-2/validation.json
+```
+
+Open `reports/seed-2/results.html` in a browser. The page summarizes baseline
+and mutant outcomes and provides clear **Download full results (JSON)** and
+**Download summary (CSV)** buttons. For SEED-1, use
+`reports/validation.json` as the input path. The HTML embeds the selected
+report, so it works offline and does not send results to a service.
+
 ## Run infrastructure checks
 
 The infrastructure tests do not require a generated feature. They cover the
