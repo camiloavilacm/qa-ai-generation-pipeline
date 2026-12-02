@@ -1,3 +1,4 @@
+# Keep the test toolchain pinned; update compatible parser and BDD versions together.
 gherkin-official==29.0.0
 pytest==9.0.3
 pytest-bdd==9.0.1
