@@ -8,7 +8,8 @@ import re
 from gherkin.parser import Parser
 from gherkin.errors import CompositeParserException
 
-from tools.common import AC_IDS, FEATURE, RECEIPT, PipelineError, digest, regular_path
+from tools.common import PipelineError, digest, regular_path
+from tools.demos import SEED1
 
 # Evidence only displays explicitly permitted text. Do not include parser exceptions
 # that may echo arbitrary Gherkin source, secrets or generated code.
@@ -20,7 +21,7 @@ SENSITIVE_TEXT = re.compile(
 )
 
 
-def feature_structure(source):
+def feature_structure(source, *, demo=SEED1):
     try:
         text = source.decode("utf-8")
     except UnicodeDecodeError as exc:
@@ -33,12 +34,12 @@ def feature_structure(source):
         raise PipelineError("Malformed Gherkin. Check keywords, tags and step syntax.") from exc
     if not feature or feature["language"] != "en" or feature["keyword"] != "Feature":
         raise PipelineError("Expected one English-language Feature.")
-    if [tag["name"] for tag in feature["tags"]] != ["@SEED-1"]:
-        raise PipelineError("Tag the feature exactly @SEED-1.")
+    if [tag["name"] for tag in feature["tags"]] != [f"@{demo.id}"]:
+        raise PipelineError(f"Tag the feature exactly @{demo.id}.")
 
     children = feature["children"]
-    if len(children) != 4 or "background" not in children[0]:
-        raise PipelineError("Expected one leading Background and exactly three scenarios.")
+    if len(children) != len(demo.ac_ids) + 1 or "background" not in children[0]:
+        raise PipelineError(f"Expected one leading Background and {len(demo.ac_ids)} scenario(s).")
     background = steps_for(children[0]["background"], "background")
     if any(step["kind"] != "given" for step in background):
         raise PipelineError("The Background may contain only setup steps (Given/And).")
@@ -47,9 +48,9 @@ def feature_structure(source):
     for child in children[1:]:
         scenario = child.get("scenario")
         if not scenario or scenario["keyword"] != "Scenario" or scenario["examples"]:
-            raise PipelineError("Use plain Scenario blocks for AC-1 through AC-3.")
+            raise PipelineError("Use plain Scenario blocks for the acceptance criteria.")
         tags = [tag["name"] for tag in scenario["tags"]]
-        if len(tags) != 1 or tags[0][1:] not in AC_IDS:
+        if len(tags) != 1 or tags[0][1:] not in demo.ac_ids:
             raise PipelineError("Each scenario must have exactly one known AC tag.")
         ac = tags[0][1:]
         title = scenario["name"].strip()
@@ -61,8 +62,8 @@ def feature_structure(source):
             raise PipelineError(f"{ac} needs executable When and Then steps.")
         scenarios[ac] = {"title": title, "steps": background + steps}
         titles.add(title)
-    if set(scenarios) != set(AC_IDS):
-        raise PipelineError("The feature must cover exactly AC-1, AC-2 and AC-3.")
+    if set(scenarios) != set(demo.ac_ids):
+        raise PipelineError("The feature must cover the selected acceptance criteria exactly.")
     return scenarios
 
 
@@ -83,14 +84,14 @@ def steps_for(block, source):
     return steps
 
 
-def approved_feature(root):
-    path = regular_path(root, FEATURE)
+def approved_feature(root, *, demo=SEED1):
+    path = regular_path(root, demo.feature)
     data = path.read_bytes()
-    receipt = regular_path(root, RECEIPT).read_bytes()
+    receipt = regular_path(root, demo.receipt).read_bytes()
     sha = digest(data)
     if receipt != (sha + "\n").encode():
         raise PipelineError("Approval SHA-256 does not match the exact feature bytes.")
-    return sha, feature_structure(data)
+    return sha, feature_structure(data, demo=demo)
 
 
 SAFE_MODULES = {
@@ -108,11 +109,11 @@ FORBIDDEN_NAMES = {
 STORAGE_WRITE = re.compile(r"\b(?:setItem|removeItem|clear)\s*\(|document\.cookie\s*=", re.IGNORECASE)
 
 
-def lint_generated(root, files):
-    if not any(name.startswith("tests/steps/test_") for name in files):
-        raise PipelineError("Add a pytest-bdd module under tests/steps/test_*.py.")
-    if not any(name.startswith("tests/pages/") and Path(name).name != "__init__.py" for name in files):
-        raise PipelineError("Add a Playwright page object under tests/pages/.")
+def lint_generated(root, files, *, demo=SEED1):
+    if not any(name.startswith(f"{demo.steps}/test_") for name in files):
+        raise PipelineError(f"Add a pytest-bdd module under {demo.steps}/test_*.py.")
+    if not any(name.startswith(demo.pages + "/") and Path(name).name != "__init__.py" for name in files):
+        raise PipelineError(f"Add a Playwright page object under {demo.pages}/.")
     for name in files:
         text = regular_path(root, name).read_text(encoding="utf-8")
         if SENSITIVE_TEXT.search(text) or "BUG_" in text or "X-QA-Session" in text or STORAGE_WRITE.search(text):
@@ -122,17 +123,17 @@ def lint_generated(root, files):
         except SyntaxError as exc:
             raise PipelineError(f"Invalid Python syntax in {name} at line {exc.lineno}.") from exc
         for node in ast.walk(tree):
-            if violates_policy(node):
+            if violates_policy(node, demo):
                 raise PipelineError(f"Forbidden generated construct in {name} at line {node.lineno}.")
 
 
-def violates_policy(node):
+def violates_policy(node, demo=SEED1):
     if isinstance(node, (ast.Import, ast.ImportFrom)):
         if isinstance(node, ast.ImportFrom):
-            return node.level != 0 or not safe_module(node.module) or any(
+            return node.level != 0 or not safe_module(node.module, demo) or any(
                 alias.name == "*" or alias.name in FORBIDDEN_NAMES for alias in node.names
             )
-        return any(not safe_module(alias.name) for alias in node.names)
+        return any(not safe_module(alias.name, demo) for alias in node.names)
     if isinstance(node, ast.Name):
         return node.id in FORBIDDEN_NAMES or node.id.startswith("pytest_")
     if isinstance(node, ast.Attribute):
@@ -149,12 +150,13 @@ def violates_policy(node):
     return isinstance(node, (ast.Try, ast.TryStar, ast.Raise, ast.Global, ast.Nonlocal))
 
 
-def safe_module(name):
-    return name in SAFE_MODULES or bool(name and (name == "tests.pages" or name.startswith("tests.pages.")))
+def safe_module(name, demo=SEED1):
+    pages = demo.pages.replace("/", ".")
+    return name in SAFE_MODULES or bool(name and (name == pages or name.startswith(pages + ".")))
 
 
 def check_bindings(structure, collection):
-    expected = Counter(AC_IDS)
+    expected = Counter(structure.keys())
     observed = Counter(row["ac"] for row in collection)
     if observed != expected:
         raise PipelineError("Collect exactly one pytest-bdd test for each approved AC.")

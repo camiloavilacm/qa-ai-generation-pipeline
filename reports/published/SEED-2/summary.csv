@@ -1,0 +1,6 @@
+type,name,status,acceptance_criterion,fault_hits,reason
+baseline,baseline-a,passed,,,
+baseline,baseline-b,passed,,,
+api,Unauthenticated current-user request,passed,,,
+mutant,BUG_DUPLICATE_STATUS,killed,AC-1,1,Registration with an existing email returned the wrong HTTP status.
+mutant,BUG_DUPLICATE_ERROR,killed,AC-1,1,The repeat registration returned the wrong email error.

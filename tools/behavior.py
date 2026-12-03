@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from app.server import CHECKS, CONTRACT, UI
+from app.server import CHECKS, CONTRACT, DUPLICATE, UI
 
 SELECTORS = json.loads(
     (Path(__file__).resolve().parents[1] / "contracts/selectors.json").read_text()
@@ -38,6 +38,10 @@ REASONS = {
     "unexpected_auth": "The rejected browser session contained authentication state.",
     "protected_redirect": "Direct settings navigation exposed an authenticated view instead of redirecting.",
     "identity_visible": "The protected identity was visible after a denied navigation.",
+    "duplicate_status": "Registration with an existing email returned the wrong HTTP status.",
+    "duplicate_body": "The repeat registration returned the wrong email error.",
+    "duplicate_alert": "The signup page displayed the wrong rejection message.",
+    "duplicate_route": "The browser left signup after a rejected registration.",
 }
 
 
@@ -106,8 +110,12 @@ class Observation:
         if request.is_navigation_request() and request.url == self.base_url + UI["protected_route"]:
             self.navigations.append(len(self.responses))
 
+    @property
+    def required_checks(self):
+        return REQUIRED_CHECKS[self.ac]
+
     def call(self, name):
-        if self.step_kind != "then" or name not in REQUIRED_CHECKS[self.ac]:
+        if self.step_kind != "then" or name not in self.required_checks:
             raise ObservationError("Call checks from a matching Then step.")
         if name in self.checks:
             raise ObservationError("Each behavior check must run once per scenario.")
@@ -118,17 +126,24 @@ class Observation:
         endpoint = REGISTER if self.ac == "AC-1" else LOGIN
         if len(self.responses) != 1 or self.responses[0].url != self.base_url + endpoint:
             raise ObservationError("Expected one observed submission to the scenario's auth endpoint.")
-        response = self.responses[0]
+        return self.submission(self.responses[0], self.identity, registration=self.ac == "AC-1")
+
+    def submission(self, response, identity, *, registration=False):
+        endpoint = REGISTER if registration else LOGIN
+        if response.url != self.base_url + endpoint:
+            raise ObservationError("Expected the scenario's auth endpoint.")
         user = (response.request.post_data_json or {}).get("user", {})
-        if user.get("email") != self.identity.email or user.get("password") != self.identity.password:
+        if user.get("email") != identity.email or user.get("password") != identity.password:
             raise ObservationError("The browser submitted different credentials from the scenario fixture.")
-        if self.ac == "AC-1" and user.get("username") != self.identity.username:
+        if registration and user.get("username") != identity.username:
             raise ObservationError("The browser submitted a different registration name.")
         return response
 
     def success_response(self):
-        response = self.response()
         operation = "register" if self.ac == "AC-1" else "login"
+        self.check_success(self.response(), operation)
+
+    def check_success(self, response, operation):
         require(response.status == CHECKS[operation]["status"], f"{operation}_status")
         body = response.json()
         user = body.get("user", {}) if isinstance(body, dict) else {}
@@ -201,3 +216,43 @@ class Observation:
     def check_direct_settings_request(self):
         if not self.navigations or not self.navigations[-1]:
             raise ObservationError("Direct settings navigation after login was not observed.")
+
+
+@dataclass(kw_only=True)
+class DuplicateObservation(Observation):
+    duplicate_identity: object
+
+    @property
+    def required_checks(self):
+        return {"duplicate_response", "duplicate_no_auth", "original_account"}
+
+    def response(self):
+        if len(self.responses) != 2:
+            raise ObservationError("Expected one signup attempt followed by one sign-in.")
+        return self.submission(self.responses[1], self.identity)
+
+    def duplicate_response(self):
+        if len(self.responses) != 1:
+            raise ObservationError("Check the duplicate response before attempting sign-in.")
+        response = self.submission(self.responses[0], self.duplicate_identity, registration=True)
+        expected = DUPLICATE["register_rejection"]
+        require(response.status == expected["status"], "duplicate_status")
+        require(response.json() == expected["body"], "duplicate_body")
+
+    def duplicate_no_auth(self):
+        if len(self.responses) != 1:
+            raise ObservationError("Check the browser state before attempting sign-in.")
+        expected = DUPLICATE["ui"]
+        alert = self.page.get_by_role(expected["alert"]["value"])
+        alert.wait_for(state="visible")
+        require(alert.inner_text() == expected["message"], "duplicate_alert")
+        require(self.page.url == self.base_url + expected["route"], "duplicate_route")
+        state = storage_presence(self.page)
+        require(not any(state.values()) and not self.page.context.cookies(), "unexpected_auth")
+
+    def original_account(self):
+        if not {"duplicate_response", "duplicate_no_auth"} <= self.checks:
+            raise ObservationError("Check the rejected signup before verifying the original account.")
+        self.check_success(self.response(), "login")
+        self.authenticated()
+        self.settings_identity()

@@ -6,17 +6,19 @@ import pytest
 from playwright.sync_api import Error as BrowserError, TimeoutError as BrowserTimeout
 from pytest_bdd.scenario import find_fixturedefs_for_step
 
-from tools.behavior import BehaviorMismatch, ObservationError, REQUIRED_CHECKS
-from tools.common import AC_IDS, FEATURE, ROOT, PipelineError, atomic_json
+from tools.behavior import BehaviorMismatch, ObservationError
+from tools.common import ROOT, PipelineError, atomic_json
+from tools.demos import DEMOS, SEED1
 from tools.validate_scope import is_generated
 from tools.validate_traceability import approved_feature, check_bindings
 
 
 def pytest_addoption(parser):
-    group = parser.getgroup("SEED-1 verification")
+    group = parser.getgroup("Demo verification")
     group.addoption("--qa-evidence", default="")
     group.addoption("--qa-base-url", default="")
-    group.addoption("--qa-ac", choices=AC_IDS)
+    group.addoption("--qa-ac", choices=sorted({ac for demo in DEMOS.values() for ac in demo.ac_ids}))
+    group.addoption("--qa-demo", choices=DEMOS, default=SEED1.id)
 
 
 def pytest_configure(config):
@@ -25,14 +27,14 @@ def pytest_configure(config):
         raise pytest.UsageError("A managed app URL is required for scenario execution.")
 
 
-def bind(item, fixture_manager):
+def bind(item, fixture_manager, demo):
     # pytest-bdd 8.1 is pinned because these collection interfaces are internal.
     template = getattr(item.obj, "__scenario__", None)
-    if not template or Path(template.feature.filename).resolve() != ROOT / FEATURE:
-        raise PipelineError("Every collected test must bind the approved login feature.")
+    if not template or Path(template.feature.filename).resolve() != ROOT / demo.feature:
+        raise PipelineError("Every collected test must bind the selected approved feature.")
     marks = {mark.name for mark in item.iter_markers()}
-    tags = set(AC_IDS) & marks
-    if tags != template.tags or len(tags) != 1 or "SEED-1" not in marks:
+    tags = set(demo.ac_ids) & marks
+    if tags != template.tags or len(tags) != 1 or demo.id not in marks:
         raise PipelineError("Collected pytest markers do not match the approved scenario.")
     if marks & {"skip", "skipif", "xfail", "parametrize"}:
         raise PipelineError("Generated tests may not skip, xfail or parameterize the scenarios.")
@@ -43,7 +45,7 @@ def bind(item, fixture_manager):
             raise PipelineError(f"Expected one binding for feature line {step.line_number}; found {len(providers)}.")
         function = providers[0].func._pytest_bdd_step_context.step_func
         path = Path(function.__code__.co_filename).resolve().relative_to(ROOT).as_posix()
-        if not is_generated(path) or not path.startswith("tests/steps/"):
+        if not is_generated(path, demo) or not path.startswith(demo.steps + "/"):
             raise PipelineError(f"Feature line {step.line_number} must bind a generated step function.")
         steps.append({"line": step.line_number, "function": f"{path}:{function.__name__}"})
     ac = next(iter(tags))
@@ -57,8 +59,9 @@ def pytest_collection_modifyitems(session, config, items):
     if not config.getoption("--qa-evidence"):
         return
     try:
-        _, structure = approved_feature(ROOT)
-        bindings = [bind(item, session._fixturemanager) for item in items]
+        demo = DEMOS[config.getoption("--qa-demo")]
+        _, structure = approved_feature(ROOT, demo=demo)
+        bindings = [bind(item, session._fixturemanager, demo) for item in items]
         check_bindings(structure, bindings)
     except (PipelineError, ValueError) as exc:
         config._qa_evidence["error"] = str(exc) if isinstance(exc, PipelineError) else "Step source is outside the repository."
@@ -128,7 +131,7 @@ def pytest_runtest_makereport(item, call):
         observation = getattr(item, "_qa_observation", None)
         result["checks"] = sorted(observation.checks if observation else ())
         if report.passed:
-            if observation and observation.checks == REQUIRED_CHECKS[item._qa_ac]:
+            if observation and observation.checks == observation.required_checks:
                 result.update(status="passed")
             else:
                 result.update(status="invalid", reason="One or more required Then checks did not run.")
