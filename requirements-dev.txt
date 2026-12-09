@@ -1,5 +1,5 @@
 # Keep the test toolchain pinned; update compatible parser and BDD versions together.
-gherkin-official==43.0.0
+gherkin-official==43.1.0
 pytest==9.2.0
 pytest-bdd==9.0.1
 playwright==1.65.2
