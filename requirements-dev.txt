@@ -2,4 +2,4 @@
 gherkin-official==43.0.0
 pytest==9.2.0
 pytest-bdd==9.0.1
-playwright==1.65.2
+playwright==1.65.3
